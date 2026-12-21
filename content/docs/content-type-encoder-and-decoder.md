@@ -36,6 +36,40 @@ c.AddContentTypeDecoder("http content type key here", func(r io.Reader, v any) e
 })
 ```
 
+## Opt in to `encoding/json/v2`
+
+In an application whose `go.mod` declares Go 1.27 or later, use `encoding/json/v2` for
+ordinary HTTP JSON requests and responses on a Resty client. Wrap the variadic
+Go functions to match Resty's codec signatures:
+
+```go
+package example
+
+import (
+	jsonv2 "encoding/json/v2"
+	"io"
+
+	"resty.dev/v3"
+)
+
+func useJSONV2(c *resty.Client) {
+	c.AddContentTypeEncoder("json", func(w io.Writer, v any) error {
+		return jsonv2.MarshalWrite(w, v)
+	})
+	c.AddContentTypeDecoder("json", func(r io.Reader, v any) error {
+		return jsonv2.UnmarshalRead(r, v)
+	})
+}
+```
+
+The `json` key replaces Resty's JSON fallback for this client; an exact
+registered content type still takes precedence. The fallback is used for
+structured request bodies and auto-parsed results or errors. Pre-encoded
+request bodies are sent as provided. When JSON HTML escaping is disabled
+on a request, Resty's built-in encoder still handles the JSON body. Typed SSE
+event data also uses Resty's built-in JSON decoder. The opt-in does not change
+Resty's default codecs or minimum Go version.
+
 ## In Memory Marshal and Unmarshal
 
 Resty v3 provides in-memory marshal and unmarshal for `JSON` and `XML` content types using Go’s built-in packages.
